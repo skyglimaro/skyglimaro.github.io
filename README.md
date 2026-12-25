@@ -8,6 +8,8 @@ Skyglimaro speichert automatisch im Browser. Über „Spiel fortsetzen“ im Sta
 
 Die Speicherung gilt für diesen Browser auf diesem Gerät. Sie wird beim Löschen der Browserdaten ebenfalls gelöscht. Zwischen Geräten werden Spielstände nicht synchronisiert.
 
+Zum Übertragen zwischen Adressen im Startmenü „Spielstand exportieren“ wählen und die JSON-Datei auf der neuen Seite über „Spielstand importieren“ laden. Ein vorhandener Spielstand wird nach Bestätigung ersetzt.
+
 ## Endloslauf
 
 Der Endloslauf startet standardmäßig. Die Figur rennt automatisch und die Strecke wird laufend erweitert. Die Distanz und dein Rekord stehen rechts unten.

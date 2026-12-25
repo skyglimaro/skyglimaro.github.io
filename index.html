@@ -95,6 +95,34 @@ let desktopHints=$('keys').innerHTML;
 addButton($('start').parentElement,'swipeToggle','','secondary');
 addButton($('start').parentElement,'gameModeToggle','','secondary');
 addButton($('start').parentElement,'bankRun','Lauf beenden und Kristalle behalten','secondary').hidden=true;
+
+// Transfer only Skyglimaro game data between the old and new addresses.
+const transferKeys=[SAVE_KEY,RUN_KEY,'skybound.bestDistance'];
+const exportButton=addButton($('start').parentElement,'exportSave','Spielstand exportieren','secondary');
+const importButton=addButton($('start').parentElement,'importSave','Spielstand importieren','secondary');
+const importFile=document.createElement('input');importFile.type='file';importFile.accept='.json,application/json';importFile.hidden=true;document.body.appendChild(importFile);
+exportButton.onclick=()=>{
+ let data={format:'skyglimaro-save-v1',values:{}};
+ for(let k of transferKeys){let v=localStorage.getItem(k);if(v!==null)data.values[k]=v}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='skyglimaro-spielstand.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+importButton.onclick=()=>importFile.click();
+importFile.onchange=async()=>{
+ let file=importFile.files[0];if(!file)return;
+ try{
+  if(file.size>5000000)throw Error();
+  let data=JSON.parse(await file.text());if(data.format!=='skyglimaro-save-v1'||!data.values||typeof data.values!=='object')throw Error();
+  let vals={};for(let k of transferKeys){if(typeof data.values[k]==='string')vals[k]=data.values[k]}
+  if(!Object.keys(vals).length)throw Error();
+  if(vals[RUN_KEY]){let r=JSON.parse(vals[RUN_KEY]);if(!r||r.version!==1||!Number.isSafeInteger(r.checkpoint)||r.checkpoint<0||!Number.isSafeInteger(r.islandCount)||r.islandCount<16||r.islandCount>50000||r.checkpoint>=r.islandCount||!Array.isArray(r.taken))throw Error()}
+  if(vals[SAVE_KEY]){let g=JSON.parse(vals[SAVE_KEY]);if(!g||!Number.isFinite(g.wallet)||!Number.isFinite(g.charges)||!Number.isFinite(g.pending))throw Error()}
+  if(vals['skybound.bestDistance']&&!Number.isFinite(Number(vals['skybound.bestDistance'])))throw Error();
+  if(!confirm('Den aktuellen Spielstand und die Kristalle durch diese Datei ersetzen?'))return;
+  for(let k of transferKeys){if(k in vals)localStorage.setItem(k,vals[k]);else localStorage.removeItem(k)}
+  location.reload();
+ }catch(e){alert('Diese Spielstand-Datei konnte nicht gelesen werden.')}finally{importFile.value=''}
+};
 let resumeButton=$('resumeRun');
 function refreshResume(){
  resumeButton.hidden=!savedRun;
