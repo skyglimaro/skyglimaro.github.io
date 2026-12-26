@@ -14,10 +14,24 @@
 .classic-mode .touch.active{display:flex!important}
 #swipeToggle{margin-top:9px}
 .card{max-height:92vh;overflow:auto}#jumpCue{position:absolute;top:28%;left:50%;transform:translateX(-50%);background:#17334edb;color:#a1ffe5;border-radius:20px;padding:7px 15px;font-weight:850;pointer-events:none;z-index:2}#jumpCue[hidden]{display:none}@media(max-width:480px){.swipe-mode .touchright button{width:43px;height:44px}.swipehint{font-size:10px;padding:6px;max-width:115px}#walletHud{display:inline-block;font-size:12px}#actions{gap:4px}#actions .icon{padding:7px}}
+#hub[hidden],#onlinePanel[hidden],#rankPanel[hidden]{display:none}
+#hub input{display:block;width:100%;padding:12px;margin:6px 0 14px;border:1px solid #a9dce6;border-radius:10px;background:#102b48;color:white;font:inherit}
+#hub .primary{margin-top:12px}#onlineStatus{font-size:13px;margin:12px 0 0}#rankList{padding-left:24px;line-height:1.8}
 </style></head>
 <body>
 <canvas id="scene" aria-label="Dreidimensionale Spielwelt"></canvas>
 <div id="hud"><div class="top"><div class="panel"><div class="brand">SKYGLIMARO</div><div class="sub" id="world">01 · Morgenriff</div></div><div id="actions"><button class="icon" id="sound" title="Sound umschalten">♪ An</button><button class="icon" id="pause" title="Pause">Ⅱ</button></div></div><div class="bottom"><div class="panel"><div class="stats"><span class="gem">◆</span><span id="count">0 / 5</span></div><div class="small" id="objective">Kristalle sammeln</div></div><div class="panel" id="progress"><div class="small" id="distance">Insel 1 / 9</div><div class="bar"><div class="fill" id="fill"></div></div></div></div></div>
+<div id="hub" class="shopveil"><div class="shopcard">
+<div class="eyebrow">SKYGLIMARO</div><h1>Hauptmenü</h1>
+<label for="pilotName">Online-Name</label><input id="pilotName" maxlength="20" placeholder="Dein Spielername" autocomplete="nickname">
+<button class="primary" id="solo">Einzelspieler</button>
+<button class="secondary" id="multi">Mehrspieler</button>
+<button class="secondary" id="rankOpen">Rangliste</button>
+<div id="onlinePanel" hidden><label for="serverUrl">Server-Adresse</label><input id="serverUrl" placeholder="https://dein-spielserver.example">
+<button class="primary" id="connect">Verbinden und spielen</button></div>
+<div id="rankPanel" hidden><h2>Rangliste</h2><ol id="rankList"></ol><button class="secondary" id="rankRefresh">Aktualisieren</button></div>
+<p id="onlineStatus" role="status">Mehrspieler und Rangliste benötigen einen Spielserver.</p>
+</div></div>
 <div id="toast"></div>
 <div id="jumpCue" hidden></div>
 <div id="overlay"><div class="card"><div class="eyebrow" id="eyebrow">3D · ABENTEUER</div><h1 id="heading">Skyglimaro</h1><p id="description">Laufe so weit du kannst, springe über Lücken und sammle Lichtkristalle.</p><div class="keys" id="keys"><div><kbd>W A S D</kbd> Laufen</div><div><kbd>Leertaste</kbd> Springen</div><div><kbd>Shift</kbd> Spurt</div><div><kbd>Esc</kbd> Pause</div></div><button class="primary" id="resumeRun" hidden>Spiel fortsetzen</button><button class="primary" id="start">Spiel starten</button><button class="secondary" id="restart" hidden>Neu starten</button></div></div>
@@ -141,6 +155,41 @@ importFile.onchange=async()=>{
  }catch(e){alert('Diese Spielstand-Datei konnte nicht gelesen werden.')}finally{importFile.value=''}
 };
 let resumeButton=$('resumeRun');
+let online=false,remotePlayers=[],sessionId='',onlineTimer=0,onlineBusy=false;
+const nameInput=$('pilotName'),serverInput=$('serverUrl');
+try{nameInput.value=localStorage.getItem('skyglimaro.name')||'';serverInput.value=localStorage.getItem('skyglimaro.server')||'';sessionId=localStorage.getItem('skyglimaro.playerId')||''}catch(e){}
+if(!sessionId){sessionId=globalThis.crypto?.randomUUID?.()||('player-'+Math.random().toString(36).slice(2)+Date.now().toString(36));try{localStorage.setItem('skyglimaro.playerId',sessionId)}catch(e){}}
+if(!serverInput.value&&location.protocol!=='file:'&&!location.hostname.endsWith('github.io'))serverInput.value=location.origin;
+function serverBase(){return serverInput.value.trim().replace(/\/+$/,'')}
+function rememberOnline(){try{localStorage.setItem('skyglimaro.name',nameInput.value.trim());localStorage.setItem('skyglimaro.server',serverBase())}catch(e){}}
+function statusOnline(t){$('onlineStatus').textContent=t}
+function showRank(rows){$('rankList').replaceChildren();for(let r of rows){let li=document.createElement('li');li.textContent=r.name+' · '+r.distance+' m';$('rankList').appendChild(li)}if(!rows.length){let li=document.createElement('li');li.textContent='Noch keine Rekorde';$('rankList').appendChild(li)}}
+async function onlineRequest(path,body){
+ let base=serverBase();if(!base)throw Error('Bitte eine Server-Adresse eintragen.');
+ let response=await fetch(base+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(6000)});
+ if(!response.ok)throw Error('Server nicht erreichbar.');return response.json();
+}
+async function refreshRank(){
+ try{rememberOnline();let data=await onlineRequest('/leaderboard');showRank(data.leaderboard);statusOnline('Rangliste geladen.')}catch(e){statusOnline(e.message||'Server nicht erreichbar.')}
+}
+async function syncOnline(){
+ if(!online||onlineBusy)return;onlineBusy=true;
+ try{let data=await onlineRequest('/session',{id:sessionId,name:nameInput.value.trim(),distance:Math.max(0,Math.floor(player?.s||0)),x:player?.x||0,s:player?.s||0,y:player?.y||0,playing:mode==='playing'});
+ remotePlayers=data.players||[];showRank(data.leaderboard||[]);
+ }catch(e){remotePlayers=[];toast('Verbindung zum Spielserver unterbrochen')}finally{onlineBusy=false}
+}
+function startLocal(){online=false;$('gameModeToggle').disabled=false;remotePlayers=[];clearInterval(onlineTimer);$('hub').hidden=true;rememberOnline()}
+$('solo').onclick=startLocal;
+$('multi').onclick=()=>{$('onlinePanel').hidden=false;$('rankPanel').hidden=true;statusOnline('Wähle einen Namen und gib die Server-Adresse ein.')};
+$('rankOpen').onclick=()=>{$('rankPanel').hidden=false;$('onlinePanel').hidden=false;refreshRank()};
+$('rankRefresh').onclick=refreshRank;
+$('connect').onclick=async()=>{
+ if(!nameInput.value.trim()){statusOnline('Bitte einen Online-Namen eingeben.');return}
+ try{rememberOnline();let data=await onlineRequest('/session',{id:sessionId,name:nameInput.value.trim(),distance:0,x:0,s:0,y:0,playing:false});remotePlayers=data.players||[];showRank(data.leaderboard||[]);if(!endlessMode){endlessMode=true;level=0;build();syncControls()}online=true;$('gameModeToggle').disabled=true;$('hub').hidden=true;clearInterval(onlineTimer);onlineTimer=setInterval(syncOnline,1000);statusOnline('Verbunden.');}
+ catch(e){statusOnline(e.message||'Server nicht erreichbar.')}
+};
+addButton($('start').parentElement,'mainMenu','Hauptmenü','secondary').onclick=()=>{if(mode==='playing')return;saveRun();runActive=false;startLocal();$('hub').hidden=false};
+
 function refreshResume(){
  resumeButton.hidden=!savedRun;
  $('start').textContent=savedRun?'Neues Spiel starten':'Spiel starten';
@@ -474,6 +523,7 @@ function render(){
  let eye=autoRun()?[camX,camY+4.1,-camS+8]:[camX*.72+3.1,camY+5.6,-camS+9.4],at=autoRun()?[camX,camY+.7,-camS-3]:[camX,camY+.45,-camS-2.0];let vp=mm(perspective(Math.PI/3,w/h,.1,160),look(eye,at));gl.uniformMatrix4fv(U.vp,false,vp);gl.uniform3fv(U.eye,eye);
  draw(scenery);draw(terrain);
  for(let chunk of extraTerrain)if(chunk.start<camS+130&&chunk.end>camS-65)draw(chunk.mesh);
+ if(online&&mode==='playing')for(let p of remotePlayers){if(!p.playing||Math.abs(p.s-camS)>65)continue;draw(hero,model(p.x,p.y,-p.s),[.55,.8,1]);}
  for(let c of coins)if(!c.taken&&Math.abs(c.s-camS)<80){draw(coinMesh,model(c.x,c.y+Math.sin(time*2.7+c.s)*.12,-c.s,1,1,1,time*1.6))}
  for(let g of gems)if(!g.taken&&Math.abs(g.s-camS)<80){let yy=g.y+Math.sin(time*2.7+g.s)*.12;draw(crystal,model(g.x,yy,-g.s,1,1,1,time*1.6));draw(inner,model(g.x,g.y-1.01,-g.s,.42,.42,.42,time),[.55,.9,.85])}
  if(!endlessMode){

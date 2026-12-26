@@ -57,3 +57,9 @@ Die gesamte Spielwelt, Grafik und Spiellogik stehen in `index.html`. Die Datei l
 Für GitHub Pages im Repository unter Settings → Pages als Quelle „Deploy from a branch“ wählen, dann den Hauptbranch und `/ (root)`. Änderungen an `index.html` auf diesem Branch werden anschließend veröffentlicht.
 
 Spielguthaben und Ausrüstung werden lokal im Browser gespeichert. Sie sind nicht zwischen Geräten synchronisiert.
+
+## Hauptmenü und Online-Spiel
+
+Einzelspieler funktioniert direkt auf GitHub Pages. Für Mehrspieler und die gemeinsame Rangliste ist der Node.js-Server erforderlich. Er startet mit `node server.cjs` im Projektordner auf Port 3000 (oder PORT). Auf einem öffentlich erreichbaren HTTPS-Host müssen index.html und server.cjs gemeinsam bereitgestellt werden. Im Hauptmenü die HTTPS-Adresse des Servers eintragen. Der Server speichert Rekorde in leaderboard.json. Für dauerhafte Ranglisten braucht der Host dauerhaften Speicher.
+
+Mehrspieler zeigt andere verbundene Spieler als Figuren auf der Strecke. Die Rangliste sortiert nach längster im Endloslauf zurückgelegter Strecke. Die Namen sind frei wählbare Anzeigenamen. GitHub Pages allein führt den Server nicht aus.
