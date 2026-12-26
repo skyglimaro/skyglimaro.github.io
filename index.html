@@ -28,6 +28,7 @@
 <div class="shopitem"><div class="info"><strong>🚀 Jetpack</strong><p>Eine Ladung gibt dir in der Luft einen kurzen Schub. Taste J oder Jet antippen.</p><div class="shopnote" id="charges">Ladungen 0</div></div><button class="buy" id="buyCharge">● 12</button></div>
 <div class="shopitem"><div class="info"><strong>🛡️ Schutzschild</strong><p>Verhindert einmal einen Treffer durch einen Gegner. Stürze kosten weiterhin Herzen.</p><div class="shopnote" id="shields">Schilde 0</div></div><button class="buy" id="buyShield">● 20</button></div>
 <div class="shopitem"><div class="info"><strong>🧲 Kristallmagnet</strong><p>Sammelt nahe Kristalle aus größerer Entfernung. Bleibt dauerhaft aktiv.</p></div><button class="buy" id="buyMagnet">● 85</button></div>
+<div class="shopitem"><div class="info"><strong>✨ Kristall-Duplikator</strong><p>Dauerhaft. Jeder Kristall dieser Runde gibt bei einer Goldmünze eine zusätzliche Münze.</p><div class="shopnote" id="dupBoost"></div></div><button class="buy" id="buyDuplicator">● 120</button></div>
 <div class="shopnote">Im Shop zahlst du mit seltenen Goldmünzen. Münzen und gekaufte Ausrüstung bleiben auch nach dem Tod. Kristalle sammelst du automatisch in deiner Nähe. Rundenkristalle gehen beim Tod verloren.</div>
 <button class="primary" id="shopClose">Schließen</button></div></div>
 <div id="error" hidden>WebGL ist nicht verfügbar. Bitte öffne das Spiel in einem Browser mit aktivierter Grafikbeschleunigung.</div>
@@ -46,18 +47,18 @@ function heartsUI(){
  $('hearts').setAttribute('aria-label',lives+' von 3 Herzen');
 }
 heartsUI();
-const SAVE_KEY='skybound.crystalShop.v1', RUN_KEY='skybound.run.v1', SHOE_PRICE=60, CHARGE_PRICE=12, SHIELD_PRICE=20, MAGNET_PRICE=85;
+const SAVE_KEY='skybound.crystalShop.v1', RUN_KEY='skybound.run.v1', SHOE_PRICE=60, CHARGE_PRICE=12, SHIELD_PRICE=20, MAGNET_PRICE=85, DUPLICATOR_PRICE=120;
 let savedRun=null,runActive=false,lastRunSave=0;
 try{
  let r=JSON.parse(localStorage.getItem(RUN_KEY)||'null');
  if(r&&r.version===1&&Number.isSafeInteger(r.checkpoint)&&r.checkpoint>=0&&Number.isSafeInteger(r.islandCount)&&r.islandCount>=16&&r.islandCount<=50000&&r.checkpoint<r.islandCount&&Array.isArray(r.taken))savedRun=r;
 }catch(e){}
-let gear={wallet:0,shoes:false,charges:0,pending:0,coins:0,shields:0,magnet:false};
+let gear={wallet:0,shoes:false,charges:0,pending:0,coins:0,shields:0,magnet:false,duplicator:false};
 try{let saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved){
  gear.wallet=Math.floor(Number(saved.wallet)||0);gear.shoes=saved.shoes===true;
  gear.charges=Math.max(0,Math.floor(Number(saved.charges)||0));
  gear.pending=Math.max(0,Math.floor(Number(saved.pending)||0));
- gear.coins=Math.max(0,Math.floor(Number(saved.coins)||0));gear.shields=Math.max(0,Math.floor(Number(saved.shields)||0));gear.magnet=saved.magnet===true;
+ gear.coins=Math.max(0,Math.floor(Number(saved.coins)||0));gear.shields=Math.max(0,Math.floor(Number(saved.shields)||0));gear.magnet=saved.magnet===true;gear.duplicator=saved.duplicator===true;
  if(!savedRun){gear.wallet-=gear.pending;gear.pending=0}
 }}catch(e){}
 function saveGear(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(gear))}catch(e){}}
@@ -76,12 +77,18 @@ function gearUI(){
  $('buyShield').disabled=gear.coins<SHIELD_PRICE;
  $('buyMagnet').disabled=gear.magnet||gear.coins<MAGNET_PRICE;
  $('buyMagnet').textContent=gear.magnet?'Im Besitz':'● '+MAGNET_PRICE;
+ $('buyDuplicator').disabled=gear.duplicator||gear.coins<DUPLICATOR_PRICE;
+ $('buyDuplicator').textContent=gear.duplicator?'Im Besitz':'● '+DUPLICATOR_PRICE;
 }
 let shopReturn='title',jet=0;
+function coinValue(){return gear.duplicator?1+got:1}
+function updateDuplicatorInfo(){
+ $('dupBoost').textContent=gear.duplicator?'Aktueller Münzertrag ×'+coinValue():'Nach Kauf: bei '+got+' Kristallen ×'+(1+got);
+}
 function openShop(){
  if(mode==='shop')return;
  shopReturn=mode;mode='shop';keys={};$('shop').hidden=false;
- $('touch').classList.remove('active');gearUI();$('shopClose').focus();
+ $('touch').classList.remove('active');gearUI();updateDuplicatorInfo();$('shopClose').focus();
 }
 function closeShop(){
  if(mode!=='shop')return;
@@ -92,6 +99,7 @@ $('shopOpen').onclick=openShop;$('shopOpenTitle').onclick=openShop;$('shopClose'
 $('buyShoes').onclick=()=>{if(!gear.shoes&&gear.coins>=SHOE_PRICE){gear.coins-=SHOE_PRICE;gear.shoes=true;saveGear();saveRun();gearUI();sound(780,.2)}};
 $('buyCharge').onclick=()=>{if(gear.coins>=CHARGE_PRICE){gear.coins-=CHARGE_PRICE;gear.charges++;saveGear();saveRun();gearUI();sound(680,.16)}};
 $('buyShield').onclick=()=>{if(gear.coins>=SHIELD_PRICE){gear.coins-=SHIELD_PRICE;gear.shields++;saveGear();saveRun();gearUI();sound(740,.2)}};
+$('buyDuplicator').onclick=()=>{if(!gear.duplicator&&gear.coins>=DUPLICATOR_PRICE){gear.coins-=DUPLICATOR_PRICE;gear.duplicator=true;saveGear();saveRun();gearUI();updateDuplicatorInfo();sound(880,.25)}};
 $('buyMagnet').onclick=()=>{if(!gear.magnet&&gear.coins>=MAGNET_PRICE){gear.coins-=MAGNET_PRICE;gear.magnet=true;saveGear();saveRun();gearUI();sound(820,.2)}};
 gearUI();
 let jetHint=document.createElement('div');jetHint.innerHTML='<kbd>J</kbd> Jetpack · <kbd>B</kbd> Shop';$('keys').appendChild(jetHint);
@@ -453,7 +461,7 @@ function update(dt){
   if(Math.hypot(player.x-p.x,player.s-p.s)<.72&&Math.abs(player.y+.55-p.y)<.78){hitRoller(p);if(mode!=='playing')return;break}
  }
  for(let g of gems){if(!g.taken&&Math.hypot(player.x-g.x,player.s-g.s,player.y+.65-g.y)<(gear.magnet?3:1.55)){g.taken=true;got++;gear.wallet++;gear.pending++;saveGear();saveRun();gearUI();sound(700+got*65,.19);toast(!endlessMode&&got===REQUIRED_GEMS?'Portal geöffnet!':'Kristall gesammelt');updateHUD()}}
- for(let c of coins){if(!c.taken&&Math.hypot(player.x-c.x,player.s-c.s,player.y+.65-c.y)<1.1){c.taken=true;gear.coins++;saveGear();saveRun();gearUI();sound(950,.22);toast('Goldmünze gesammelt · +1')}}
+ for(let c of coins){if(!c.taken&&Math.hypot(player.x-c.x,player.s-c.s,player.y+.65-c.y)<1.1){c.taken=true;let reward=coinValue();gear.coins+=reward;saveGear();saveRun();gearUI();sound(950,.22);toast('Goldmünze gesammelt · +'+reward)}}
  let exit=islands[LAST_ISLAND];if(!endlessMode&&Math.hypot(player.x-exit.x,player.s-exit.s)<1.25&&Math.abs(player.y-exit.y)<1){if(got>=REQUIRED_GEMS){gear.pending=0;saveGear();clearRunSave();sound(880,.35);let final=level===levels.length-1;setOverlay(final?'Himmel bezwungen!':'Pfad geschafft!',final?'Alle Inselpfade sind geschafft. Du kannst erneut starten.':'Der nächste Inselpfad wartet auf dich.',final?'Erneut spielen':'Nächster Pfad','win')}else if(swipeMode){setOverlay('Noch Kristalle sammeln','Für das Portal brauchst du '+REQUIRED_GEMS+' Kristalle. Starte den Pfad erneut und bleibe öfter in der Mitte.','Pfad neu starten','retry')}else if(time>portalWarn){toast('Du brauchst '+REQUIRED_GEMS+' Kristalle');portalWarn=time+2.5}}
  if(player.y< -8){if(loseHeart())respawn();return}
  let cue=$('jumpCue'),I=islands[checkpoint],remaining=I.s+I.l*.82-player.s;

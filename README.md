@@ -12,7 +12,7 @@ Zum Übertragen zwischen Adressen im Startmenü „Spielstand exportieren“ wä
 
 ## Münzen und Shop
 
-Kristalle werden automatisch in der Nähe eingesammelt und öffnen die Portale. Seltene Goldmünzen erscheinen etwa alle sechs Inseln und bleiben auf dem Konto, auch nach einem Tod. Mit ihnen kaufst du Sprungschuhe (60), Jetpack-Ladungen (12), Schutzschilde (20) und einen dauerhaften Kristallmagneten (85). Schilde schützen vor Gegnertreffern. Stürze kosten weiterhin Herzen.
+Kristalle werden automatisch in der Nähe eingesammelt und öffnen die Portale. Seltene Goldmünzen erscheinen etwa alle sechs Inseln und bleiben auf dem Konto, auch nach einem Tod. Mit ihnen kaufst du Sprungschuhe (60), Jetpack-Ladungen (12), Schutzschilde (20) einen dauerhaften Kristallmagneten (85) und den Kristall-Duplikator (120). Mit dem Duplikator bringt jede Goldmünze pro gesammeltem Rundenkristall eine zusätzliche Münze. Bei 5 Kristallen gibt eine Goldmünze also 6 Münzen. Schilde schützen vor Gegnertreffern. Stürze kosten weiterhin Herzen.
 
 ## Endloslauf
 
