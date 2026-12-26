@@ -30,7 +30,7 @@
 <div id="onlinePanel" hidden><label for="serverUrl">Server-Adresse</label><input id="serverUrl" placeholder="https://dein-spielserver.example">
 <button class="primary" id="connect">Verbinden und spielen</button></div>
 <div id="rankPanel" hidden><h2>Rangliste</h2><ol id="rankList"></ol><button class="secondary" id="rankRefresh">Aktualisieren</button></div>
-<p id="onlineStatus" role="status">Mehrspieler und Rangliste benötigen einen Spielserver.</p>
+<p id="onlineStatus" role="status">Der Skyglimaro-Spielserver ist voreingestellt.</p>
 </div></div>
 <div id="toast"></div>
 <div id="jumpCue" hidden></div>
@@ -159,7 +159,7 @@ let online=false,remotePlayers=[],sessionId='',onlineTimer=0,onlineBusy=false;
 const nameInput=$('pilotName'),serverInput=$('serverUrl');
 try{nameInput.value=localStorage.getItem('skyglimaro.name')||'';serverInput.value=localStorage.getItem('skyglimaro.server')||'';sessionId=localStorage.getItem('skyglimaro.playerId')||''}catch(e){}
 if(!sessionId){sessionId=globalThis.crypto?.randomUUID?.()||('player-'+Math.random().toString(36).slice(2)+Date.now().toString(36));try{localStorage.setItem('skyglimaro.playerId',sessionId)}catch(e){}}
-if(!serverInput.value&&location.protocol!=='file:'&&!location.hostname.endsWith('github.io'))serverInput.value=location.origin;
+if(!serverInput.value)serverInput.value='https://skyglimaro-server.onrender.com';
 function serverBase(){return serverInput.value.trim().replace(/\/+$/,'')}
 function rememberOnline(){try{localStorage.setItem('skyglimaro.name',nameInput.value.trim());localStorage.setItem('skyglimaro.server',serverBase())}catch(e){}}
 function statusOnline(t){$('onlineStatus').textContent=t}
@@ -180,7 +180,7 @@ async function syncOnline(){
 }
 function startLocal(){online=false;$('gameModeToggle').disabled=false;remotePlayers=[];clearInterval(onlineTimer);$('hub').hidden=true;rememberOnline()}
 $('solo').onclick=startLocal;
-$('multi').onclick=()=>{$('onlinePanel').hidden=false;$('rankPanel').hidden=true;statusOnline('Wähle einen Namen und gib die Server-Adresse ein.')};
+$('multi').onclick=()=>{$('onlinePanel').hidden=false;$('rankPanel').hidden=true;statusOnline('Wähle einen Namen und verbinde dich mit dem Spielserver.')};
 $('rankOpen').onclick=()=>{$('rankPanel').hidden=false;$('onlinePanel').hidden=false;refreshRank()};
 $('rankRefresh').onclick=refreshRank;
 $('connect').onclick=async()=>{
