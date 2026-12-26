@@ -1,14 +1,18 @@
 # Skyglimaro
 
-Ein 3D-Browsergame mit schwebenden Inseln, Kristallshop und rollenden Gegnern.
+Ein 3D-Browsergame mit schwebenden Inseln, Münzshop und rollenden Gegnern.
 
 ## Spielstände
 
-Skyglimaro speichert automatisch im Browser. Über „Spiel fortsetzen“ im Startmenü geht es vom letzten sicheren Punkt weiter. Gespeichert werden auch Herzen, Kristalle, Guthaben, Sprungschuhe und Jetpack-Ladungen. Ein neues Spiel ersetzt den bisherigen Spielstand.
+Skyglimaro speichert automatisch im Browser. Über „Spiel fortsetzen“ im Startmenü geht es vom letzten sicheren Punkt weiter. Gespeichert werden auch Herzen, Kristalle, Goldmünzen und Ausrüstung. Ein neues Spiel ersetzt den bisherigen Spielstand.
 
 Die Speicherung gilt für diesen Browser auf diesem Gerät. Sie wird beim Löschen der Browserdaten ebenfalls gelöscht. Zwischen Geräten werden Spielstände nicht synchronisiert.
 
 Zum Übertragen zwischen Adressen im Startmenü „Spielstand exportieren“ wählen und die JSON-Datei auf der neuen Seite über „Spielstand importieren“ laden. Ein vorhandener Spielstand wird nach Bestätigung ersetzt.
+
+## Münzen und Shop
+
+Kristalle werden automatisch in der Nähe eingesammelt und öffnen die Portale. Seltene Goldmünzen erscheinen etwa alle sechs Inseln und bleiben auf dem Konto, auch nach einem Tod. Mit ihnen kaufst du Sprungschuhe (60), Jetpack-Ladungen (12), Schutzschilde (20) und einen dauerhaften Kristallmagneten (85). Schilde schützen vor Gegnertreffern. Stürze kosten weiterhin Herzen.
 
 ## Endloslauf
 
@@ -30,7 +34,7 @@ Am Computer steuerst du im Endloslauf mit A und D oder den Pfeiltasten die Spur.
 - Leertaste zum Springen
 - Shift für den Spurt
 - J für das Jetpack in der Luft
-- B für den Kristallshop
+- B für den Münzshop
 - Escape für die Pause
 
 Auf Touchgeräten erscheinen Bildschirmtasten.
